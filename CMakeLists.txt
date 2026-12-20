@@ -27,7 +27,7 @@ add_library(matrix INTERFACE)
 target_include_directories(matrix INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # Подключаем только те лабораторные, которые уже есть в репозитории
-foreach(lab lab_01 lab_02 lab_03 lab_04)
+foreach(lab lab_01 lab_02 lab_03 lab_04 lab_05)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/${lab}/CMakeLists.txt)
         add_subdirectory(src/${lab})
     endif()
