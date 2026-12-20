@@ -1,0 +1,8 @@
+NumPy 2.5.3: эталон считается как A @ B
+[  200x200  ] C_200_p12.txt            OK    max|C - A@B| = 0
+[  400x400  ] C_400_p12.txt            OK    max|C - A@B| = 0
+[  800x800  ] C_800_p12.txt            OK    max|C - A@B| = 0
+[ 1200x1200 ] C_1200_p12.txt           OK    max|C - A@B| = 0
+[ 1600x1600 ] C_1600_p12.txt           OK    max|C - A@B| = 0
+[ 2000x2000 ] C_2000_p12.txt           OK    max|C - A@B| = 0
+Итого: проверено 6, ошибок 0
