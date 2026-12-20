@@ -89,7 +89,8 @@ def style_axes(ax, xlabel, ylabel):
 
 
 def plot_lines(series, path, title, ylabel, log=False, reference=None,
-               xlabel="Размер матрицы N", labels=None, colors=None, logy=False, ylim0=True):
+               xlabel="Размер матрицы N", labels=None, colors=None, logy=False, ylim0=True,
+               end_labels=True):
     """series: {ключ: [(x, y), ...]}; labels — подписи ключей, colors — цвета по порядку."""
     labels = labels or {}
     colors = colors or SERIES_COLORS
@@ -103,7 +104,7 @@ def plot_lines(series, path, title, ylabel, log=False, reference=None,
                 markeredgecolor="white", markeredgewidth=1.5, label=label)
         # подпись в конце линии, чтобы не искать цвет в легенде
         # (при большом числе линий подписи наезжают друг на друга, тогда хватает легенды)
-        if len(series) <= 4:
+        if end_labels and len(series) <= 4:
             ax.annotate(label, (xs[-1], ys[-1]), xytext=(8, 0), textcoords="offset points",
                         va="center", fontsize=9, color=TEXT)
     if reference:
@@ -150,7 +151,8 @@ def env_table(env):
         ("Дата замеров", env.get("date", "?")),
     ]
     # Есть только у ЛР3 (заполняет scripts/slurm/job.sh на суперкомпьютере)
-    for key, title in (("node", "Вычислительный узел"), ("mpi", "MPI"), ("job_id", "Задача SLURM")):
+    for key, title in (("node", "Вычислительный узел"), ("mpi", "MPI"), ("job_id", "Задача SLURM"),
+                       ("gpu", "Видеокарта"), ("cuda", "CUDA")):
         if key in env:
             rows.append((title, env[key]))
     lines = ["| Параметр | Значение |", "| --- | --- |"]
@@ -399,6 +401,240 @@ def parallel_figures(summary, figures, unit_name, unit_axis):
                reference=(workers, [100] * len(workers), "идеальная 100%"))
 
 
+# ---------- отчёт для CUDA (ЛР4): конфигурации ядра вместо чисел потоков ----------
+
+KERNEL_COLORS = {"naive": "#257de0", "tiled": "#f47230", "fp64": "#9c9c9c"}
+
+
+def times(x):
+    """Во сколько раз: 3.4 или 27 (без лишних знаков у больших чисел)."""
+    return f"{x:.1f}" if x < 10 else f"{x:.0f}"
+
+
+def times_word(x):
+    """'в 3.4 раза', 'в 22 раза', 'в 27 раз'."""
+    text = times(x)
+    if "." in text:
+        return f"в {text} раза"
+    n = int(text)
+    return f"в {text} раза" if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14) else f"в {text} раз"
+
+
+def num(x):
+    """Число без лишних знаков: 1234, 56.7, 0.12."""
+    return f"{x:.0f}" if x >= 100 else f"{x:.1f}" if x >= 1 else f"{x:.2g}"
+
+
+def config_title(v):
+    """naive_16x16 -> 'простое 16×16', tiled_32x32_fp64 -> 'shared 32×32, double'."""
+    parts = v.split("_")
+    kind = {"naive": "простое", "tiled": "shared"}.get(parts[0], parts[0])
+    title = f"{kind} {parts[1].replace('x', '×')}"
+    return title + (", double" if v.endswith("_fp64") else "")
+
+
+def config_key(v):
+    parts = v.split("_")
+    bx, by = (int(x) for x in parts[1].split("x"))
+    return (v.endswith("_fp64"), parts[0] != "naive", bx * by, -bx)
+
+
+def cuda_tables(summary):
+    kern, total = {}, {}
+    for s in summary:
+        if s["variant"].endswith("_total"):
+            total[(s["variant"][:-len("_total")], s["n"])] = s["mean_s"]
+        else:
+            kern[(s["variant"], s["n"])] = s["mean_s"]
+    configs = sorted({v for v, _ in kern}, key=config_key)
+    sizes = sorted({n for _, n in kern})
+    return kern, total, configs, sizes
+
+
+def best_config(kern, configs, n, kind=None):
+    cands = [c for c in configs if not c.endswith("_fp64") and (kind is None or c.startswith(kind))
+             and (c, n) in kern]
+    return min(cands, key=lambda c: kern[(c, n)]) if cands else None
+
+
+def cpu_baselines():
+    """Средние времена ЛР1 (i-k-j) и лучшие времена ЛР2 (по всем числам потоков)."""
+    out = {}
+    for lab, pick in (("lab_01", lambda r: r["variant"] == "ikj"), ("lab_02", lambda r: True)):
+        path = RESULTS / lab / "summary.csv"
+        if not path.exists():
+            continue
+        best = {}
+        with path.open(newline="") as f:
+            for r in csv.DictReader(f):
+                if pick(r):
+                    n, t = int(r["n"]), float(r["mean_s"])
+                    if n not in best or t < best[n][0]:
+                        best[n] = (t, int(r["workers"]))
+        out[lab] = best
+    return out
+
+
+def build_cuda_results_block(summary, env):
+    kern, total, configs, sizes = cuda_tables(summary)
+    nmax = sizes[-1]
+    gfl = lambda c, n: 2.0 * n ** 3 / kern[(c, n)] / 1e9
+    head = "| Конфигурация | " + " | ".join(f"N = {n}" for n in sizes) + " |"
+    sep = "| --- |" + " ---: |" * len(sizes)
+
+    out = [env_caption(env), ""] + env_table(env)
+    out += ["", "**Таблица 1. Время работы ядра, мс** (без копирования данных)", "", head, sep]
+    for c in configs:
+        out.append(f"| {config_title(c)} | " + " | ".join(
+            f"{kern[(c, n)] * 1000:.3f}" if (c, n) in kern else "-" for n in sizes) + " |")
+    out += ["", "**Таблица 2. Производительность ядра, GFLOPS**", "", head, sep]
+    for c in configs:
+        out.append(f"| {config_title(c)} | " + " | ".join(
+            f"{gfl(c, n):.1f}" if (c, n) in kern else "-" for n in sizes) + " |")
+
+    best = best_config(kern, configs, nmax)
+    out += ["", f"**Таблица 3. Копирование данных, лучшая конфигурация ({config_title(best)})**", "",
+            "| N | Ядро, мс | С копированием, мс | Доля копирования |", "| ---: | ---: | ---: | ---: |"]
+    for n in sizes:
+        if (best, n) in kern and (best, n) in total:
+            k, t = kern[(best, n)], total[(best, n)]
+            out.append(f"| {n} | {k * 1000:.3f} | {t * 1000:.3f} | {(t - k) / t:.0%} |")
+
+    cpu = cpu_baselines()
+    if cpu:
+        out += ["", f"**Таблица 4. Сравнение с процессором** (ЛР1 и ЛР2 считались на другом компьютере, "
+                    f"см. их отчёты)", "",
+                "| N | ЛР1, с | ЛР2 (лучшее p), с | CUDA, ядро, с | CUDA с копированием, с "
+                "| Ускорение к ЛР1 | Ускорение к ЛР2 |",
+                "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+        for n in sizes:
+            b = best_config(kern, configs, n)
+            l1 = cpu.get("lab_01", {}).get(n)
+            l2 = cpu.get("lab_02", {}).get(n)
+            if not b or (b, n) not in total:
+                continue
+            k, t = kern[(b, n)], total[(b, n)]
+            out.append(
+                f"| {n} | {f'{l1[0]:.4f}' if l1 else '-'} | "
+                f"{f'{l2[0]:.4f} (p = {l2[1]})' if l2 else '-'} | {k:.5f} | {t:.5f} | "
+                f"{times(l1[0] / t) + '×' if l1 else '-'} | {times(l2[0] / t) + '×' if l2 else '-'} |")
+        out += ["", "Ускорение в таблице 4 посчитано по времени с копированием, то есть честно: "
+                    "с учётом передачи матриц на видеокарту и обратно."]
+
+    out += ["",
+            "![GFLOPS по конфигурациям](figures/gflops.png)", "",
+            f"Рис. 1. Производительность ядра при N = {nmax} для каждой конфигурации", "",
+            "![Время ядра](figures/time.png)", "",
+            "Рис. 2. Время работы ядра: лучшие варианты простого ядра и ядра с разделяемой памятью, "
+            "а также ядро с разделяемой памятью в double (логарифмическая шкала по оси Y)", ""]
+    if cpu:
+        out += ["![Процессор и видеокарта](figures/cpu_gpu.png)", "",
+                "Рис. 3. Время умножения на процессоре (ЛР1, ЛР2) и на видеокарте "
+                "(логарифмическая шкала по оси Y)"]
+    return out
+
+
+def build_cuda_summary_block(summary):
+    kern, total, configs, sizes = cuda_tables(summary)
+    nmax = sizes[-1]
+    gfl = lambda c: 2.0 * nmax ** 3 / kern[(c, nmax)] / 1e9
+    out = []
+    best = best_config(kern, configs, nmax)
+    bn = best_config(kern, configs, nmax, "naive")
+    bt = best_config(kern, configs, nmax, "tiled")
+    out.append(f"- Лучшая конфигурация при N = {nmax}: **{config_title(best)}**, "
+               f"{kern[(best, nmax)] * 1000:.2f} мс ({num(gfl(best))} GFLOPS).")
+    if bn and bt:
+        r = kern[(bn, nmax)] / kern[(bt, nmax)]
+        out.append(f"- Лучшее ядро с разделяемой памятью ({config_title(bt)}) "
+                   f"{'быстрее' if r >= 1 else 'медленнее'} лучшего простого ({config_title(bn)}) "
+                   f"{times_word(r if r >= 1 else 1 / r)}.")
+    naive = [c for c in configs if c.startswith("naive") and (c, nmax) in kern]
+    if len(naive) > 1:
+        worst = max(naive, key=lambda c: kern[(c, nmax)])
+        out.append(f"- Размер блока важен: среди простых ядер вариант {config_title(worst)} медленнее, "
+                   f"чем {config_title(bn)}, {times_word(kern[(worst, nmax)] / kern[(bn, nmax)])}.")
+    fp64 = [c for c in configs if c.endswith("_fp64") and (c, nmax) in kern]
+    for c in fp64:
+        same = c[:-len("_fp64")]
+        if (same, nmax) in kern:
+            out.append(f"- В double ({config_title(c)}) ядро медленнее, чем в float, "
+                       f"{times_word(kern[(c, nmax)] / kern[(same, nmax)])}.")
+    if (best, nmax) in total:
+        k, t = kern[(best, nmax)], total[(best, nmax)]
+        out.append(f"- Копирование матриц на видеокарту и обратно занимает {(t - k) / t:.0%} "
+                   f"общего времени при N = {nmax}.")
+    cpu = cpu_baselines()
+    if (best, nmax) in total:
+        t = total[(best, nmax)]
+        for lab, name in (("lab_01", "последовательной версии (ЛР1)"), ("lab_02", "OpenMP (ЛР2)")):
+            if nmax in cpu.get(lab, {}):
+                out.append(f"- С учётом копирования видеокарта быстрее {name} "
+                           f"{times_word(cpu[lab][nmax][0] / t)} при N = {nmax}.")
+    return out
+
+
+def plot_bars(items, path, title, xlabel):
+    """items: [(подпись, значение, цвет)] — горизонтальные столбцы, лучший сверху."""
+    items = sorted(items, key=lambda x: x[1])
+    fig, ax = plt.subplots(figsize=(8, 0.45 * len(items) + 1.4), dpi=150)
+    ys = range(len(items))
+    ax.barh(list(ys), [v for _, v, _ in items], color=[c for _, _, c in items], height=0.6,
+            edgecolor="white", linewidth=2)
+    ax.set_yticks(list(ys))
+    ax.set_yticklabels([l for l, _, _ in items], color=TEXT)
+    vmax = max(v for _, v, _ in items)
+    for y, (_, v, _) in zip(ys, items):
+        ax.text(v + vmax * 0.01, y, num(v), va="center", fontsize=9, color=TEXT)
+    ax.set_xlim(0, vmax * 1.12)
+    style_axes(ax, xlabel, "")
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    ax.grid(False, axis="y")
+    ax.set_title(title, color=TEXT, fontsize=12, loc="left")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def cuda_figures(summary, figures):
+    kern, total, configs, sizes = cuda_tables(summary)
+    nmax = sizes[-1]
+    items = []
+    for c in configs:
+        if (c, nmax) in kern:
+            color = KERNEL_COLORS["fp64"] if c.endswith("_fp64") else KERNEL_COLORS[c.split("_")[0]]
+            items.append((config_title(c), 2.0 * nmax ** 3 / kern[(c, nmax)] / 1e9, color))
+    plot_bars(items, figures / "gflops.png", f"Производительность ядра при N = {nmax}", "GFLOPS")
+
+    lines = {}
+    for c in (best_config(kern, configs, nmax, "naive"), best_config(kern, configs, nmax, "tiled")) + \
+            tuple(c for c in configs if c.endswith("_fp64")):
+        if c:
+            lines[c] = [(n, kern[(c, n)] * 1000) for n in sizes if (c, n) in kern]
+    plot_lines(lines, figures / "time.png", "Время работы ядра", "Время, мс",
+               labels={c: config_title(c) for c in lines},
+               colors=[KERNEL_COLORS["naive"], KERNEL_COLORS["tiled"], KERNEL_COLORS["fp64"]],
+               logy=True, end_labels=False)
+
+    cpu = cpu_baselines()
+    if cpu:
+        series, labels = {}, {}
+        if "lab_01" in cpu:
+            series["l1"] = [(n, cpu["lab_01"][n][0]) for n in sizes if n in cpu["lab_01"]]
+            labels["l1"] = "ЛР1, процессор"
+        if "lab_02" in cpu:
+            series["l2"] = [(n, cpu["lab_02"][n][0]) for n in sizes if n in cpu["lab_02"]]
+            labels["l2"] = "ЛР2, OpenMP"
+        series["gt"] = [(n, total[(best_config(kern, configs, n), n)]) for n in sizes
+                        if (best_config(kern, configs, n), n) in total]
+        labels["gt"] = "CUDA с копированием"
+        series["gk"] = [(n, kern[(best_config(kern, configs, n), n)]) for n in sizes]
+        labels["gk"] = "CUDA, только ядро"
+        plot_lines(series, figures / "cpu_gpu.png", "Процессор и видеокарта", "Время, с",
+                   labels=labels, colors=["#9c9c9c", "#6a4ce2", "#f47230", "#257de0"], logy=True,
+                   end_labels=False)
+
+
 def replace_block(text, name, lines):
     begin, end = f"<!-- {name}:begin -->", f"<!-- {name}:end -->"
     pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
@@ -438,7 +674,11 @@ def main() -> int:
     unit_name = "процессов" if args.lab == "lab_03" else "потоков"
     unit_axis = "Число процессов p" if args.lab == "lab_03" else "Число потоков p"
 
-    if parallel:
+    if args.lab == "lab_04":
+        cuda_figures(summary, figures)
+        results_block = build_cuda_results_block(summary, env)
+        summary_block = build_cuda_summary_block(summary)
+    elif parallel:
         parallel_figures(summary, figures, unit_name, unit_axis)
         # С ЛР1 сравниваем только ЛР2: она считается на том же компьютере, а ЛР3 — на кластере
         with_baseline = args.lab == "lab_02"

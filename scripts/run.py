@@ -11,9 +11,11 @@
     python3 scripts/run.py lab_01 --repeat 5 -- --order ikj
     python3 scripts/run.py lab_01 --repeat 5 -- --order ijk
     python3 scripts/run.py lab_02 --threads 1 2 4 8 --repeat 5
+    python3 scripts/run.py lab_04 --configs naive:16x16 tiled:16x16 --repeat 5
 
 С ключом --threads серия повторяется для каждого числа потоков
-(программе передаётся --threads T).
+(программе передаётся --threads T), с ключом --configs — для каждой конфигурации
+ядра CUDA (программе передаётся --config C).
 
 Повторный запуск с теми же параметрами заменяет старые замеры, а не дублирует их.
 Заодно в results/<lab>/env.json сохраняется описание машины и компилятора.
@@ -92,6 +94,12 @@ def memory_gb() -> str:
 
 
 def compiler_info(binary: Path) -> dict:
+    # Сборка без CMake (Google Colab, суперкомпьютер): скрипт сборки сам записывает компилятор и флаги
+    if (BUILD / "compiler.txt").exists():
+        flags = BUILD / "flags.txt"
+        return {"compiler": (BUILD / "compiler.txt").read_text(encoding="utf-8").strip(),
+                "build_type": "Release",
+                "flags": flags.read_text(encoding="utf-8").strip() if flags.exists() else "?"}
     cache = BUILD / "CMakeCache.txt"
     info = {"compiler": "?", "build_type": "?", "flags": "?"}
     if not cache.exists():
@@ -154,6 +162,27 @@ def merge_csv(main_csv: Path, new_csv: Path) -> int:
     return len(new_rows)
 
 
+def gpu_info() -> dict:
+    """Видеокарта NVIDIA и версия CUDA, если они есть (ЛР4)."""
+    info = {}
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
+                              "--format=csv,noheader"], capture_output=True, text=True).stdout
+        if out.strip():
+            name, memory, driver = [x.strip() for x in out.splitlines()[0].split(",")]
+            info["gpu"] = f"{name}, {memory}, драйвер {driver}"
+    except (OSError, ValueError):
+        pass
+    try:
+        out = subprocess.run(["nvcc", "--version"], capture_output=True, text=True).stdout
+        m = re.search(r"release ([\d.]+)", out)
+        if m:
+            info["cuda"] = m.group(1)
+    except OSError:
+        pass
+    return info
+
+
 def write_env(results_dir: Path, binary: Path) -> None:
     env = {
         "date": datetime.date.today().isoformat(),
@@ -162,6 +191,7 @@ def write_env(results_dir: Path, binary: Path) -> None:
         "memory": memory_gb(),
         "os": platform.platform(),
         **compiler_info(binary),
+        **gpu_info(),
     }
     (results_dir / "env.json").write_text(json.dumps(env, ensure_ascii=False, indent=2) + "\n",
                                           encoding="utf-8")
@@ -183,6 +213,8 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=5, help="повторов на каждый размер")
     parser.add_argument("--threads", type=int, nargs="+",
                         help="числа потоков: серия прогоняется для каждого (ЛР2)")
+    parser.add_argument("--configs", nargs="+",
+                        help="конфигурации ядра CUDA, например naive:16x16 tiled:32x32 (ЛР4)")
     parser.add_argument("--env-only", action="store_true",
                         help="только обновить results/<lab>/env.json, без замеров")
     args = parser.parse_args(argv)
@@ -207,9 +239,16 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_csv = Path(tmp) / "run.csv"
-        for threads in args.threads or [None]:
-            run_args = extra + (["--threads", str(threads)] if threads else [])
-            suffix = tag + (f"_t{threads}" if threads else "")
+        # Варианты серии: числа потоков (ЛР2), конфигурации ядра (ЛР4) или один запуск
+        if args.threads:
+            variants = [(["--threads", str(t)], f"_t{t}") for t in args.threads]
+        elif args.configs:
+            variants = [(["--config", c], "_" + c.replace(":", "_")) for c in args.configs]
+        else:
+            variants = [([], "")]
+        for variant_args, variant_suffix in variants:
+            run_args = extra + variant_args
+            suffix = tag + variant_suffix
             for n in args.sizes:
                 generate(n)
                 cmd = [str(binary), str(matrix_path("A", n)), str(matrix_path("B", n)),
