@@ -8,7 +8,7 @@
 ## Лабораторные работы
 
 1. [Последовательное умножение матриц](reports/lab_01/README.md)
-2. OpenMP
+2. [Умножение матриц с OpenMP](reports/lab_02/README.md)
 3. MPI (запуск на суперкомпьютере "Сергей Королёв")
 4. CUDA
 5. Stanford CS149, assignment 1
