@@ -134,6 +134,11 @@ def plot_lines(series, path, title, ylabel, log=False, reference=None,
     plt.close(fig)
 
 
+def env_caption(env):
+    script = "`scripts/slurm/job.sh` на суперкомпьютере" if "node" in env else "`scripts/run.py`"
+    return f"**Среда выполнения** (заполняется автоматически скриптом {script}):"
+
+
 def env_table(env):
     rows = [
         ("Процессор", env.get("cpu", "?")),
@@ -144,6 +149,10 @@ def env_table(env):
         ("Сборка", f"{env.get('build_type', '?')}, флаги `{env.get('flags', '?')}`"),
         ("Дата замеров", env.get("date", "?")),
     ]
+    # Есть только у ЛР3 (заполняет scripts/slurm/job.sh на суперкомпьютере)
+    for key, title in (("node", "Вычислительный узел"), ("mpi", "MPI"), ("job_id", "Задача SLURM")):
+        if key in env:
+            rows.append((title, env[key]))
     lines = ["| Параметр | Значение |", "| --- | --- |"]
     lines += [f"| {k} | {v} |" for k, v in rows]
     return lines
@@ -171,7 +180,7 @@ def build_results_block(lab, summary, env):
     order = [v for v in VARIANT_TITLES if v in by_variant] + \
             [v for v in by_variant if v not in VARIANT_TITLES]
 
-    out = ["**Среда выполнения** (заполняется автоматически скриптом `scripts/run.py`):", ""]
+    out = [env_caption(env), ""]
     out += env_table(env)
 
     table_no = 1
@@ -299,10 +308,10 @@ def matrix_table(title, sizes, workers, cell):
     return lines
 
 
-def build_parallel_results_block(summary, env, unit_name):
+def build_parallel_results_block(summary, env, unit_name, with_baseline=True):
     times, sizes, workers = parallel_tables(summary)
     p1 = workers[0]
-    out = ["**Среда выполнения** (заполняется автоматически скриптом `scripts/run.py`):", ""]
+    out = [env_caption(env), ""]
     out += env_table(env)
     out += [""] + matrix_table("**Таблица 1. Среднее время умножения, с**", sizes, workers,
                                lambda n, p: f"{times[(n, p)]:.4f}" if (n, p) in times else "-")
@@ -314,7 +323,7 @@ def build_parallel_results_block(summary, env, unit_name):
                                lambda n, p: f"{times[(n, p1)] / times[(n, p)] / p:.0%}"
                                if (n, p) in times and (n, p1) in times else "-")
 
-    seq = load_sequential_baseline()
+    seq = load_sequential_baseline() if with_baseline else {}
     pmax = workers[-1]
     if seq:
         out += ["", "**Таблица 4. Сравнение с последовательной версией из ЛР1 (i-k-j)**", "",
@@ -342,7 +351,7 @@ def build_parallel_results_block(summary, env, unit_name):
     return out
 
 
-def build_parallel_summary_block(summary, unit_name):
+def build_parallel_summary_block(summary, unit_name, with_baseline=True):
     times, sizes, workers = parallel_tables(summary)
     p1, pmax, nmax, nmin = workers[0], workers[-1], sizes[-1], sizes[0]
     out = []
@@ -363,7 +372,7 @@ def build_parallel_summary_block(summary, unit_name):
                        f"задача маленькая, и накладные расходы на запуск потоков заметны.")
         else:
             out.append(f"- Для N = {nmin} ускорение при p = {pmax}: {sp_small:.2f}.")
-    seq = load_sequential_baseline()
+    seq = load_sequential_baseline() if with_baseline else {}
     if nmax in seq and (nmax, pmax) in times:
         out.append(f"- Относительно последовательной программы из ЛР1 (N = {nmax}): "
                    f"ускорение {seq[nmax] / times[(nmax, pmax)]:.2f}.")
@@ -431,8 +440,10 @@ def main() -> int:
 
     if parallel:
         parallel_figures(summary, figures, unit_name, unit_axis)
-        results_block = build_parallel_results_block(summary, env, unit_name)
-        summary_block = build_parallel_summary_block(summary, unit_name)
+        # С ЛР1 сравниваем только ЛР2: она считается на том же компьютере, а ЛР3 — на кластере
+        with_baseline = args.lab == "lab_02"
+        results_block = build_parallel_results_block(summary, env, unit_name, with_baseline)
+        summary_block = build_parallel_summary_block(summary, unit_name, with_baseline)
     else:
         series = defaultdict(list)
         for s in summary:
@@ -461,11 +472,13 @@ def main() -> int:
         text = readme.read_text(encoding="utf-8")
         text, ok_results = replace_block(text, "results", results_block)
         text, _ = replace_block(text, "summary", summary_block)
-        verify_path = results_dir / "verify.txt"
+        # results/<lab>/verify.txt -> блок verify, consistency.txt -> блок consistency и т.д.
         ok_verify = False
-        if verify_path.exists():
-            text, ok_verify = replace_block(
-                text, "verify", ["```text", verify_path.read_text(encoding="utf-8").rstrip(), "```"])
+        for txt in sorted(results_dir.glob("*.txt")):
+            text, ok = replace_block(
+                text, txt.stem, ["```text", txt.read_text(encoding="utf-8").rstrip(), "```"])
+            if txt.stem == "verify":
+                ok_verify = ok
         readme.write_text(text, encoding="utf-8")
         print(f"{short(readme)}: результаты {'обновлены' if ok_results else 'нет меток'}"
               f", верификация {'обновлена' if ok_verify else 'не вставлена'}")
