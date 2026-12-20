@@ -10,6 +10,10 @@
 
     python3 scripts/run.py lab_01 --repeat 5 -- --order ikj
     python3 scripts/run.py lab_01 --repeat 5 -- --order ijk
+    python3 scripts/run.py lab_02 --threads 1 2 4 8 --repeat 5
+
+С ключом --threads серия повторяется для каждого числа потоков
+(программе передаётся --threads T).
 
 Повторный запуск с теми же параметрами заменяет старые замеры, а не дублирует их.
 Заодно в results/<lab>/env.json сохраняется описание машины и компилятора.
@@ -177,6 +181,8 @@ def main() -> int:
     parser.add_argument("--sizes", type=int, nargs="+", default=DEFAULT_SIZES,
                         help="размеры матриц (по умолчанию 200 400 800 1200 1600 2000)")
     parser.add_argument("--repeat", type=int, default=5, help="повторов на каждый размер")
+    parser.add_argument("--threads", type=int, nargs="+",
+                        help="числа потоков: серия прогоняется для каждого (ЛР2)")
     parser.add_argument("--env-only", action="store_true",
                         help="только обновить results/<lab>/env.json, без замеров")
     args = parser.parse_args(argv)
@@ -201,13 +207,17 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_csv = Path(tmp) / "run.csv"
-        for n in args.sizes:
-            generate(n)
-            cmd = [str(binary), str(matrix_path("A", n)), str(matrix_path("B", n)),
-                   str(out_dir / f"C_{n}{tag}.txt"), "--repeat", str(args.repeat),
-                   "--csv", str(tmp_csv)] + extra
-            print("$", " ".join(short(c) if os.path.isabs(c) else c for c in cmd), flush=True)
-            subprocess.run(cmd, check=True)
+        for threads in args.threads or [None]:
+            run_args = extra + (["--threads", str(threads)] if threads else [])
+            suffix = tag + (f"_t{threads}" if threads else "")
+            for n in args.sizes:
+                generate(n)
+                cmd = [str(binary), str(matrix_path("A", n)), str(matrix_path("B", n)),
+                       str(out_dir / f"C_{n}{suffix}.txt"), "--repeat", str(args.repeat),
+                       "--csv", str(tmp_csv)] + run_args
+                print("$", " ".join(short(c) if os.path.isabs(c) else c for c in cmd),
+                      flush=True)
+                subprocess.run(cmd, check=True)
         added = merge_csv(results_dir / "results.csv", tmp_csv)
 
     write_env(results_dir, binary)

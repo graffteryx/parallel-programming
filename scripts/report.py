@@ -88,34 +88,47 @@ def style_axes(ax, xlabel, ylabel):
         ax.spines[side].set_color(GRID)
 
 
-def plot_lines(series, path, title, ylabel, log=False, reference=None):
+def plot_lines(series, path, title, ylabel, log=False, reference=None,
+               xlabel="Размер матрицы N", labels=None, colors=None, logy=False, ylim0=True):
+    """series: {ключ: [(x, y), ...]}; labels — подписи ключей, colors — цвета по порядку."""
+    labels = labels or {}
+    colors = colors or SERIES_COLORS
     fig, ax = plt.subplots(figsize=(8, 4.8), dpi=150)
-    for i, (variant, pts) in enumerate(series.items()):
+    for i, (key, pts) in enumerate(series.items()):
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
-        color = SERIES_COLORS[i % len(SERIES_COLORS)]
-        label = VARIANT_TITLES.get(variant, variant)
+        color = colors[i % len(colors)]
+        label = labels.get(key, VARIANT_TITLES.get(key, str(key)))
         ax.plot(xs, ys, color=color, linewidth=2, marker="o", markersize=6,
                 markeredgecolor="white", markeredgewidth=1.5, label=label)
         # подпись в конце линии, чтобы не искать цвет в легенде
-        ax.annotate(label, (xs[-1], ys[-1]), xytext=(8, 0), textcoords="offset points",
-                    va="center", fontsize=9, color=TEXT)
+        # (при большом числе линий подписи наезжают друг на друга, тогда хватает легенды)
+        if len(series) <= 4:
+            ax.annotate(label, (xs[-1], ys[-1]), xytext=(8, 0), textcoords="offset points",
+                        va="center", fontsize=9, color=TEXT)
     if reference:
         xs, ys, label = reference
         ax.plot(xs, ys, color=REFERENCE, linewidth=1.5, linestyle="--", label=label)
+    ticks = sorted({p[0] for pts in series.values() for p in pts})
     if log:
         ax.set_xscale("log")
         ax.set_yscale("log")
-        ticks = sorted({p[0] for pts in series.values() for p in pts})
         ax.set_xticks(ticks)
         ax.set_xticklabels([str(t) for t in ticks])
         ax.minorticks_off()
     else:
-        ax.set_ylim(bottom=0)
-    style_axes(ax, "Размер матрицы N", ylabel)
+        ax.set_xticks(ticks)
+        if logy:
+            ax.set_yscale("log")
+        elif ylim0:
+            ax.set_ylim(bottom=0)
+    style_axes(ax, xlabel, ylabel)
     ax.set_title(title, color=TEXT, fontsize=12, loc="left")
-    ax.legend(frameon=False, labelcolor=TEXT)
-    ax.margins(x=0.12)
+    if len(series) <= 4:
+        ax.legend(frameon=False, labelcolor=TEXT)
+    else:  # много линий: легенду справа от графика, чтобы она их не закрывала
+        ax.legend(frameon=False, labelcolor=TEXT, loc="center left", bbox_to_anchor=(1.01, 0.5))
+    ax.margins(x=0.12 if len(series) <= 4 else 0.05)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -255,6 +268,128 @@ def build_summary_block(summary):
     return out
 
 
+# ---------- отчёт для параллельных версий (несколько значений workers) ----------
+
+# Последовательная шкала одного оттенка: чем больше N, тем темнее линия
+SIZE_RAMP = ["#84b9f3", "#519ced", "#257de0", "#2370cd", "#1757ac", "#0e3d7e"]
+
+
+def parallel_tables(summary):
+    """Словари {(n, p): среднее время}, списки размеров и чисел потоков."""
+    times = {(s["n"], s["workers"]): s["mean_s"] for s in summary}
+    sizes = sorted({s["n"] for s in summary})
+    workers = sorted({s["workers"] for s in summary})
+    return times, sizes, workers
+
+
+def load_sequential_baseline():
+    """Средние времена ЛР1 (i-k-j) из results/lab_01/summary.csv, если они есть."""
+    path = RESULTS / "lab_01" / "summary.csv"
+    if not path.exists():
+        return {}
+    with path.open(newline="") as f:
+        return {int(r["n"]): float(r["mean_s"]) for r in csv.DictReader(f) if r["variant"] == "ikj"}
+
+
+def matrix_table(title, sizes, workers, cell):
+    lines = [title, "", "| N | " + " | ".join(f"p = {p}" for p in workers) + " |",
+             "| ---: |" + " ---: |" * len(workers)]
+    for n in sizes:
+        lines.append(f"| {n} | " + " | ".join(cell(n, p) for p in workers) + " |")
+    return lines
+
+
+def build_parallel_results_block(summary, env, unit_name):
+    times, sizes, workers = parallel_tables(summary)
+    p1 = workers[0]
+    out = ["**Среда выполнения** (заполняется автоматически скриптом `scripts/run.py`):", ""]
+    out += env_table(env)
+    out += [""] + matrix_table("**Таблица 1. Среднее время умножения, с**", sizes, workers,
+                               lambda n, p: f"{times[(n, p)]:.4f}" if (n, p) in times else "-")
+    out += [""] + matrix_table(f"**Таблица 2. Ускорение S = T₁ / Tₚ** (p это число {unit_name})",
+                               sizes, workers,
+                               lambda n, p: f"{times[(n, p1)] / times[(n, p)]:.2f}"
+                               if (n, p) in times and (n, p1) in times else "-")
+    out += [""] + matrix_table("**Таблица 3. Эффективность E = S / p**", sizes, workers,
+                               lambda n, p: f"{times[(n, p1)] / times[(n, p)] / p:.0%}"
+                               if (n, p) in times and (n, p1) in times else "-")
+
+    seq = load_sequential_baseline()
+    pmax = workers[-1]
+    if seq:
+        out += ["", "**Таблица 4. Сравнение с последовательной версией из ЛР1 (i-k-j)**", "",
+                f"| N | ЛР1, с | p = {p1}, с | p = {pmax}, с | Ускорение относительно ЛР1 |",
+                "| ---: | ---: | ---: | ---: | ---: |"]
+        for n in sizes:
+            if n in seq and (n, p1) in times and (n, pmax) in times:
+                out.append(f"| {n} | {seq[n]:.4f} | {times[(n, p1)]:.4f} | {times[(n, pmax)]:.4f} "
+                           f"| {seq[n] / times[(n, pmax)]:.2f}× |")
+
+    out += [
+        "",
+        "![Время от числа потоков](figures/time.png)",
+        "",
+        f"Рис. 1. Время умножения в зависимости от числа {unit_name} (логарифмическая шкала по оси Y)",
+        "",
+        "![Ускорение](figures/speedup.png)",
+        "",
+        "Рис. 2. Ускорение, пунктиром показано идеальное линейное ускорение S = p",
+        "",
+        "![Эффективность](figures/efficiency.png)",
+        "",
+        "Рис. 3. Эффективность: какая доля идеального ускорения получена",
+    ]
+    return out
+
+
+def build_parallel_summary_block(summary, unit_name):
+    times, sizes, workers = parallel_tables(summary)
+    p1, pmax, nmax, nmin = workers[0], workers[-1], sizes[-1], sizes[0]
+    out = []
+    best = max(((times[(n, p1)] / times[(n, p)], n, p) for n in sizes for p in workers
+                if (n, p) in times and (n, p1) in times), default=None)
+    if best:
+        out.append(f"- Наибольшее ускорение: **{best[0]:.2f}** при N = {best[1]} и p = {best[2]}.")
+    if (nmax, pmax) in times and (nmax, p1) in times:
+        sp = times[(nmax, p1)] / times[(nmax, pmax)]
+        out.append(f"- Для N = {nmax}: {times[(nmax, p1)]:.3f} с при p = {p1} и "
+                   f"{times[(nmax, pmax)]:.3f} с при p = {pmax} (ускорение {sp:.2f}, "
+                   f"эффективность {sp / pmax:.0%}).")
+    if all(k in times for k in ((nmin, pmax), (nmin, p1), (nmax, pmax), (nmax, p1))):
+        sp_small = times[(nmin, p1)] / times[(nmin, pmax)]
+        sp_big = times[(nmax, p1)] / times[(nmax, pmax)]
+        if sp_small < sp_big:
+            out.append(f"- Для N = {nmin} ускорение при p = {pmax} только {sp_small:.2f}: "
+                       f"задача маленькая, и накладные расходы на запуск потоков заметны.")
+        else:
+            out.append(f"- Для N = {nmin} ускорение при p = {pmax}: {sp_small:.2f}.")
+    seq = load_sequential_baseline()
+    if nmax in seq and (nmax, pmax) in times:
+        out.append(f"- Относительно последовательной программы из ЛР1 (N = {nmax}): "
+                   f"ускорение {seq[nmax] / times[(nmax, pmax)]:.2f}.")
+    return out
+
+
+def parallel_figures(summary, figures, unit_name, unit_axis):
+    times, sizes, workers = parallel_tables(summary)
+    p1 = workers[0]
+    colors = SIZE_RAMP[-len(sizes):] if len(sizes) <= len(SIZE_RAMP) else SIZE_RAMP
+    labels = {n: f"N = {n}" for n in sizes}
+    t = {n: [(p, times[(n, p)]) for p in workers if (n, p) in times] for n in sizes}
+    plot_lines(t, figures / "time.png", "Время умножения", "Время, с", xlabel=unit_axis,
+               labels=labels, colors=colors, logy=True)
+    sp = {n: [(p, times[(n, p1)] / times[(n, p)]) for p in workers if (n, p) in times]
+          for n in sizes}
+    plot_lines(sp, figures / "speedup.png", "Ускорение S = T₁ / Tₚ", "Ускорение",
+               xlabel=unit_axis, labels=labels, colors=colors,
+               reference=(workers, [p / p1 for p in workers], "идеальное S = p"))
+    ef = {n: [(p, times[(n, p1)] / times[(n, p)] / p * 100) for p in workers if (n, p) in times]
+          for n in sizes}
+    plot_lines(ef, figures / "efficiency.png", "Эффективность E = S / p", "Эффективность, %",
+               xlabel=unit_axis, labels=labels, colors=colors,
+               reference=(workers, [100] * len(workers), "идеальная 100%"))
+
+
 def replace_block(text, name, lines):
     begin, end = f"<!-- {name}:begin -->", f"<!-- {name}:end -->"
     pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
@@ -290,32 +425,42 @@ def main() -> int:
     # Графики
     figures = report_dir / "figures"
     figures.mkdir(parents=True, exist_ok=True)
-    series = defaultdict(list)
-    for s in summary:
-        series[s["variant"]].append((s["n"], s["mean_s"]))
-    ordered = {v: series[v] for v in VARIANT_TITLES if v in series}
-    ordered.update({v: p for v, p in series.items() if v not in ordered})
+    parallel = len({s["workers"] for s in summary}) > 1
+    unit_name = "процессов" if args.lab == "lab_03" else "потоков"
+    unit_axis = "Число процессов p" if args.lab == "lab_03" else "Число потоков p"
 
-    plot_lines(ordered, figures / "time.png", "Время умножения матриц N × N", "Время, с")
+    if parallel:
+        parallel_figures(summary, figures, unit_name, unit_axis)
+        results_block = build_parallel_results_block(summary, env, unit_name)
+        summary_block = build_parallel_summary_block(summary, unit_name)
+    else:
+        series = defaultdict(list)
+        for s in summary:
+            series[s["variant"]].append((s["n"], s["mean_s"]))
+        ordered = {v: series[v] for v in VARIANT_TITLES if v in series}
+        ordered.update({v: p for v, p in series.items() if v not in ordered})
 
-    base_variant = "ikj" if "ikj" in ordered else next(iter(ordered))
-    n0, t0 = ordered[base_variant][0]
-    ref_x = sorted({p[0] for pts in ordered.values() for p in pts})
-    ref_y = [t0 * (n / n0) ** 3 for n in ref_x]
-    plot_lines(ordered, figures / "time_loglog.png",
-               "Время умножения, логарифмический масштаб", "Время, с", log=True,
-               reference=(ref_x, ref_y, "c·N³"))
+        plot_lines(ordered, figures / "time.png", "Время умножения матриц N × N", "Время, с")
 
-    gflops = {v: [(n, 2.0 * n ** 3 / t / 1e9) for n, t in pts] for v, pts in ordered.items()}
-    plot_lines(gflops, figures / "gflops.png", "Производительность", "GFLOPS")
+        base_variant = "ikj" if "ikj" in ordered else next(iter(ordered))
+        n0, t0 = ordered[base_variant][0]
+        ref_x = sorted({p[0] for pts in ordered.values() for p in pts})
+        ref_y = [t0 * (n / n0) ** 3 for n in ref_x]
+        plot_lines(ordered, figures / "time_loglog.png",
+                   "Время умножения, логарифмический масштаб", "Время, с", log=True,
+                   reference=(ref_x, ref_y, "c·N³"))
+
+        gflops = {v: [(n, 2.0 * n ** 3 / t / 1e9) for n, t in pts] for v, pts in ordered.items()}
+        plot_lines(gflops, figures / "gflops.png", "Производительность", "GFLOPS")
+        results_block = build_results_block(args.lab, summary, env)
+        summary_block = build_summary_block(summary)
 
     # Вставка в README
     readme = report_dir / "README.md"
     if readme.exists():
         text = readme.read_text(encoding="utf-8")
-        text, ok_results = replace_block(text, "results",
-                                         build_results_block(args.lab, summary, env))
-        text, _ = replace_block(text, "summary", build_summary_block(summary))
+        text, ok_results = replace_block(text, "results", results_block)
+        text, _ = replace_block(text, "summary", summary_block)
         verify_path = results_dir / "verify.txt"
         ok_verify = False
         if verify_path.exists():
