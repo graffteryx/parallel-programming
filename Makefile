@@ -9,6 +9,7 @@
 #   make lab_03         проверка и отчёт ЛР3 по результатам с суперкомпьютера
 #   make colab          архив для Google Colab (ЛР4)
 #   make lab_04         отчёт ЛР4 по результатам из Colab
+#   make lab_05         полный цикл ЛР5 (Stanford CS149, Program 1)
 #   make run LAB=lab_01 ARGS="--order ijk"   один прогон серии с параметрами
 #
 # Параметры можно переопределить в файле .env (образец — .env.example).
@@ -22,7 +23,7 @@ ARGS   ?=
 PY     ?= python3
 THREADS ?= 1 2 4 8
 
-.PHONY: build data run verify report clean lab_01 lab_02 cluster lab_03 colab lab_04
+.PHONY: build data run verify report clean lab_01 lab_02 cluster lab_03 colab lab_04 lab_05
 
 build:
 	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -66,3 +67,7 @@ colab:
 
 lab_04:
 	$(PY) scripts/report.py lab_04
+
+lab_05: build
+	$(PY) scripts/run_lab05.py
+	$(PY) scripts/report.py lab_05

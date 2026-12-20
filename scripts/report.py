@@ -645,6 +645,171 @@ def cuda_figures(summary, figures):
                    end_labels=False)
 
 
+# ---------- отчёт для ЛР5 (Stanford CS149, Program 1: Mandelbrot на потоках) ----------
+
+MODE_TITLES = {"block": "полосы (block)", "interleaved": "чередование строк (interleaved)"}
+VIEW_COLORS = {1: "#257de0", 2: "#f47230"}
+
+
+def load_lab05(results_dir):
+    with (results_dir / "results.csv").open(newline="") as f:
+        speed = {(int(r["view"]), r["mode"], int(r["threads"])): float(r["speedup"])
+                 for r in csv.DictReader(f)}
+    per_thread = defaultdict(dict)
+    path = results_dir / "thread_times.csv"
+    if path.exists():
+        with path.open(newline="") as f:
+            for r in csv.DictReader(f):
+                per_thread[(int(r["view"]), r["mode"], int(r["threads"]))][int(r["thread"])] = \
+                    float(r["time_ms"])
+    threads = sorted({t for _, _, t in speed})
+    views = sorted({v for v, _, _ in speed})
+    modes = [m for m in ("block", "interleaved") if any(k[1] == m for k in speed)]
+    return speed, per_thread, threads, views, modes
+
+
+def speedup_table(title, speed, rows, threads):
+    out = [title, "", "| | " + " | ".join(f"p = {t}" for t in threads) + " |",
+           "| --- |" + " ---: |" * len(threads)]
+    for (v, m) in rows:
+        out.append(f"| view {v}, {MODE_TITLES[m]} | " + " | ".join(
+            f"{speed[(v, m, t)]:.2f}" if (v, m, t) in speed else "-" for t in threads) + " |")
+    return out
+
+
+def thread_times_table(title, per_thread, columns):
+    cols = [c for c in columns if c in per_thread]
+    if not cols:
+        return []
+    width = max(len(per_thread[c]) for c in cols)
+    out = [title, "", "| Поток | " + " | ".join(f"{MODE_TITLES[m].split()[0]}, p = {t}"
+                                               for _, m, t in cols) + " |",
+           "| ---: |" + " ---: |" * len(cols)]
+    for i in range(width):
+        out.append(f"| {i} | " + " | ".join(
+            f"{per_thread[c][i]:.1f}" if i in per_thread[c] else "" for c in cols) + " |")
+    out.append("| **макс / мин** | " + " | ".join(
+        f"**{max(per_thread[c].values()) / min(per_thread[c].values()):.1f}**" for c in cols) + " |")
+    return out
+
+
+def build_lab05_blocks(results_dir, env):
+    speed, per_thread, threads, views, modes = load_lab05(results_dir)
+    hw = env.get("logical_cpus")
+    blocks = {}
+
+    q2 = [env_caption(env).replace("scripts/run.py", "scripts/run_lab05.py"), ""] + env_table(env) + [""]
+    q2 += speedup_table("**Таблица 1. Ускорение относительно последовательной версии, схема block**",
+                        speed, [(v, "block") for v in views], threads)
+    q2 += ["", "![Ускорение block](figures/speedup_block.png)", "",
+           "Рис. 3. Ускорение при делении изображения на полосы, пунктиром показано идеальное ускорение S = p"]
+    blocks["q2"] = q2
+
+    pick = [t for t in (2, 3, 4, 8) if t in threads]
+    q3 = thread_times_table("**Таблица 2. Время работы каждого потока, мс** (view 1, схема block, "
+                            "лучший из 5 запусков)", per_thread, [(1, "block", t) for t in pick])
+    q3 += ["", "![Время потоков](figures/thread_times.png)", "",
+           "Рис. 4. Время работы каждого потока при 8 потоках, view 1"]
+    blocks["q3"] = q3
+
+    q4 = speedup_table("**Таблица 3. Ускорение для обеих схем**", speed,
+                       [(v, m) for m in modes for v in views], threads)
+    q4 += [""] + thread_times_table("**Таблица 4. Время работы каждого потока при 8 потоках, мс** "
+                                    "(view 1)", per_thread,
+                                    [(1, "block", 8), (1, "interleaved", 8)])
+    q4 += ["", "![Ускорение обеих схем](figures/speedup_all.png)", "",
+           "Рис. 5. Ускорение при делении на полосы и при чередовании строк"]
+    blocks["q4"] = q4
+
+    big = [t for t in threads if t >= 8]
+    q5 = ["**Таблица 5. Ускорение при чередовании строк на большом числе потоков**", "",
+          "| | " + " | ".join(f"p = {t}" for t in big) + " |", "| --- |" + " ---: |" * len(big)]
+    for v in views:
+        q5.append(f"| view {v} | " + " | ".join(
+            f"{speed[(v, 'interleaved', t)]:.2f}" if (v, "interleaved", t) in speed else "-"
+            for t in big) + " |")
+    if hw:
+        q5 += ["", f"Логических ядер у процессора: {hw}."]
+    blocks["q5"] = q5
+
+    # Ключевые числа
+    s = []
+    b = lambda v, t: speed.get((v, "block", t))
+    il = lambda v, t: speed.get((v, "interleaved", t))
+    if b(1, 2) and b(1, 3):
+        s.append(f"- Полосы, view 1: ускорение {b(1, 2):.2f} на 2 потоках и {b(1, 3):.2f} на 3 потоках"
+                 + (": третий поток не ускорил, а замедлил." if b(1, 3) < b(1, 2) else "."))
+    pt = per_thread.get((1, "block", 3))
+    if pt:
+        slow = max(pt, key=pt.get)
+        s.append(f"- При 3 потоках (view 1) самый долгий поток {slow} работал {pt[slow]:.0f} мс, "
+                 f"самый быстрый {min(pt.values()):.0f} мс: разница "
+                 f"{times_word(max(pt.values()) / min(pt.values()))}.")
+    for t in (8, hw) if hw and hw != 8 else (8,):
+        if il(1, t) and il(2, t):
+            s.append(f"- Чередование строк при p = {t}: ускорение {il(1, t):.2f} (view 1) и "
+                     f"{il(2, t):.2f} (view 2)" +
+                     (f"; полосы при том же p дают {b(1, t):.2f} и {b(2, t):.2f}."
+                      if b(1, t) and b(2, t) else "."))
+    if il(1, 16) and il(1, 8):
+        s.append(f"- 16 потоков против 8 (view 1, чередование): {il(1, 16):.2f} против {il(1, 8):.2f}.")
+    blocks["summary"] = s
+    return blocks
+
+
+def lab05_figures(results_dir, figures, env):
+    speed, per_thread, threads, views, modes = load_lab05(results_dir)
+    ideal = (threads, [float(t) for t in threads], "идеальное S = p")
+    series = {v: [(t, speed[(v, "block", t)]) for t in threads if (v, "block", t) in speed]
+              for v in views}
+    plot_lines(series, figures / "speedup_block.png", "Ускорение, схема block", "Ускорение",
+               xlabel="Число потоков p", labels={v: f"view {v}" for v in views},
+               colors=[VIEW_COLORS[v] for v in views], reference=ideal)
+
+    series, labels, colors = {}, {}, []
+    for m in modes:
+        for v in views:
+            series[(v, m)] = [(t, speed[(v, m, t)]) for t in threads if (v, m, t) in speed]
+            labels[(v, m)] = f"view {v}, {m}"
+            colors.append(VIEW_COLORS[v] if m == "interleaved" else ("#84b9f3", "#f9b58d")[v - 1])
+    plot_lines(series, figures / "speedup_all.png", "Ускорение обеих схем", "Ускорение",
+               xlabel="Число потоков p", labels=labels, colors=colors, reference=ideal,
+               end_labels=False)
+
+    # Время потоков при 8 потоках: две группы столбцов
+    groups = [(m, per_thread.get((1, m, 8))) for m in modes]
+    groups = [(m, g) for m, g in groups if g]
+    if groups:
+        fig, ax = plt.subplots(figsize=(8, 4.2), dpi=150)
+        width = 0.8 / len(groups)
+        for gi, (m, g) in enumerate(groups):
+            ids = sorted(g)
+            ax.bar([i + (gi - (len(groups) - 1) / 2) * width for i in ids], [g[i] for i in ids],
+                   width=width, color=("#9c9c9c", "#257de0")[gi], edgecolor="white", linewidth=1.5,
+                   label=MODE_TITLES[m])
+        ax.set_xticks(sorted(groups[0][1]))
+        ax.set_ylim(0, max(max(g.values()) for _, g in groups) * 1.3)  # место под легенду
+        style_axes(ax, "Номер потока", "Время, мс")
+        ax.grid(False, axis="x")
+        ax.set_title("Время работы потоков, 8 потоков, view 1", color=TEXT, fontsize=12, loc="left")
+        ax.legend(frameon=False, labelcolor=TEXT, loc="upper left", ncol=2)
+        fig.tight_layout()
+        fig.savefig(figures / "thread_times.png")
+        plt.close(fig)
+
+    # Изображения фрактала из data/lab_05 (если программа запускалась на этом компьютере)
+    try:
+        from PIL import Image
+        for v in views:
+            ppm = RESULTS.parent / "data" / "lab_05" / f"view{v}" / "mandelbrot-serial.ppm"
+            if ppm.exists():
+                img = Image.open(ppm)
+                img.thumbnail((800, 600))
+                img.save(figures / f"view{v}.png")
+    except ImportError:
+        pass
+
+
 def replace_block(text, name, lines):
     begin, end = f"<!-- {name}:begin -->", f"<!-- {name}:end -->"
     pattern = re.compile(re.escape(begin) + r".*?" + re.escape(end), re.S)
@@ -667,9 +832,24 @@ def main() -> int:
         print(f"нет {short(csv_path)} — сначала запустите scripts/run.py", file=sys.stderr)
         return 1
 
-    summary = summarize(load_rows(csv_path))
     env_path = results_dir / "env.json"
     env = json.loads(env_path.read_text(encoding="utf-8")) if env_path.exists() else {}
+
+    if args.lab == "lab_05":  # другая задача (CS149), свои таблицы
+        figures = report_dir / "figures"
+        figures.mkdir(parents=True, exist_ok=True)
+        lab05_figures(results_dir, figures, env)
+        readme = report_dir / "README.md"
+        if readme.exists():
+            text = readme.read_text(encoding="utf-8")
+            for name, lines in build_lab05_blocks(results_dir, env).items():
+                text, _ = replace_block(text, name, lines)
+            readme.write_text(text, encoding="utf-8")
+            print(f"{short(readme)}: таблицы и графики обновлены")
+        print(f"Готово: {short(figures)}/*.png")
+        return 0
+
+    summary = summarize(load_rows(csv_path))
 
     with (results_dir / "summary.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
