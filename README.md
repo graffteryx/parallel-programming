@@ -11,7 +11,7 @@
 2. [Умножение матриц с OpenMP](reports/lab_02/README.md)
 3. [Умножение матриц с MPI на суперкомпьютере "Сергей Королёв"](reports/lab_03/README.md)
 4. [Умножение матриц на видеокарте (CUDA, Google Colab)](reports/lab_04/README.md)
-5. Stanford CS149, assignment 1
+5. [Stanford CS149: построение фрактала на потоках](reports/lab_05/README.md)
 
 ## Структура проекта
 

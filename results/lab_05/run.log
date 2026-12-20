@@ -1,0 +1,704 @@
+$ lab_05 --threads 1 --view 1 --mode block
+view 1, 1 threads, mode block
+[mandelbrot serial]:		[335.458] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[331.933] ms
+	thread  0:		[331.932] ms
+Wrote image file mandelbrot-thread.ppm
+				(1.01x speedup from 1 threads)
+
+$ lab_05 --threads 2 --view 1 --mode block
+view 1, 2 threads, mode block
+[mandelbrot serial]:		[331.169] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[163.462] ms
+	thread  0:		[163.430] ms
+	thread  1:		[161.712] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.03x speedup from 2 threads)
+
+$ lab_05 --threads 3 --view 1 --mode block
+view 1, 3 threads, mode block
+[mandelbrot serial]:		[336.917] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[201.888] ms
+	thread  0:		[65.048] ms
+	thread  1:		[201.772] ms
+	thread  2:		[64.832] ms
+Wrote image file mandelbrot-thread.ppm
+				(1.67x speedup from 3 threads)
+
+$ lab_05 --threads 4 --view 1 --mode block
+view 1, 4 threads, mode block
+[mandelbrot serial]:		[334.742] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[132.238] ms
+	thread  0:		[30.741] ms
+	thread  1:		[131.290] ms
+	thread  2:		[132.117] ms
+	thread  3:		[31.866] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.53x speedup from 4 threads)
+
+$ lab_05 --threads 5 --view 1 --mode block
+view 1, 5 threads, mode block
+[mandelbrot serial]:		[333.531] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[129.380] ms
+	thread  0:		[14.304] ms
+	thread  1:		[84.774] ms
+	thread  2:		[129.276] ms
+	thread  3:		[83.252] ms
+	thread  4:		[14.752] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.58x speedup from 5 threads)
+
+$ lab_05 --threads 6 --view 1 --mode block
+view 1, 6 threads, mode block
+[mandelbrot serial]:		[334.822] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[99.545] ms
+	thread  0:		[8.769] ms
+	thread  1:		[56.872] ms
+	thread  2:		[99.365] ms
+	thread  3:		[96.887] ms
+	thread  4:		[54.527] ms
+	thread  5:		[9.621] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.36x speedup from 6 threads)
+
+$ lab_05 --threads 7 --view 1 --mode block
+view 1, 7 threads, mode block
+[mandelbrot serial]:		[338.192] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[93.501] ms
+	thread  0:		[7.332] ms
+	thread  1:		[38.115] ms
+	thread  2:		[72.323] ms
+	thread  3:		[93.368] ms
+	thread  4:		[70.150] ms
+	thread  5:		[36.874] ms
+	thread  6:		[6.974] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.62x speedup from 7 threads)
+
+$ lab_05 --threads 8 --view 1 --mode block
+view 1, 8 threads, mode block
+[mandelbrot serial]:		[337.506] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[78.343] ms
+	thread  0:		[6.093] ms
+	thread  1:		[25.603] ms
+	thread  2:		[52.891] ms
+	thread  3:		[77.585] ms
+	thread  4:		[78.178] ms
+	thread  5:		[51.483] ms
+	thread  6:		[25.757] ms
+	thread  7:		[5.712] ms
+Wrote image file mandelbrot-thread.ppm
+				(4.31x speedup from 8 threads)
+
+$ lab_05 --threads 12 --view 1 --mode block
+view 1, 12 threads, mode block
+[mandelbrot serial]:		[331.753] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[54.355] ms
+	thread  0:		[2.404] ms
+	thread  1:		[7.729] ms
+	thread  2:		[22.510] ms
+	thread  3:		[32.818] ms
+	thread  4:		[42.567] ms
+	thread  5:		[54.227] ms
+	thread  6:		[53.627] ms
+	thread  7:		[43.527] ms
+	thread  8:		[32.340] ms
+	thread  9:		[22.435] ms
+	thread 10:		[8.297] ms
+	thread 11:		[2.305] ms
+Wrote image file mandelbrot-thread.ppm
+				(6.10x speedup from 12 threads)
+
+$ lab_05 --threads 16 --view 1 --mode block
+view 1, 16 threads, mode block
+[mandelbrot serial]:		[329.266] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[41.927] ms
+	thread  0:		[1.197] ms
+	thread  1:		[5.352] ms
+	thread  2:		[7.168] ms
+	thread  3:		[19.735] ms
+	thread  4:		[30.331] ms
+	thread  5:		[28.257] ms
+	thread  6:		[37.413] ms
+	thread  7:		[41.080] ms
+	thread  8:		[41.691] ms
+	thread  9:		[37.134] ms
+	thread 10:		[28.390] ms
+	thread 11:		[26.103] ms
+	thread 12:		[18.766] ms
+	thread 13:		[6.486] ms
+	thread 14:		[4.391] ms
+	thread 15:		[1.096] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.85x speedup from 16 threads)
+
+$ lab_05 --threads 24 --view 1 --mode block
+view 1, 24 threads, mode block
+[mandelbrot serial]:		[333.790] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[38.888] ms
+	thread  0:		[0.822] ms
+	thread  1:		[1.429] ms
+	thread  2:		[4.375] ms
+	thread  3:		[4.766] ms
+	thread  4:		[8.223] ms
+	thread  5:		[14.606] ms
+	thread  6:		[15.754] ms
+	thread  7:		[17.757] ms
+	thread  8:		[20.126] ms
+	thread  9:		[28.526] ms
+	thread 10:		[26.284] ms
+	thread 11:		[28.034] ms
+	thread 12:		[28.813] ms
+	thread 13:		[27.233] ms
+	thread 14:		[24.171] ms
+	thread 15:		[20.912] ms
+	thread 16:		[17.026] ms
+	thread 17:		[15.375] ms
+	thread 18:		[13.713] ms
+	thread 19:		[7.840] ms
+	thread 20:		[3.761] ms
+	thread 21:		[3.603] ms
+	thread 22:		[1.282] ms
+	thread 23:		[0.627] ms
+Wrote image file mandelbrot-thread.ppm
+				(8.58x speedup from 24 threads)
+
+$ lab_05 --threads 1 --view 1 --mode interleaved
+view 1, 1 threads, mode interleaved
+[mandelbrot serial]:		[332.770] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[335.761] ms
+	thread  0:		[335.760] ms
+Wrote image file mandelbrot-thread.ppm
+				(0.99x speedup from 1 threads)
+
+$ lab_05 --threads 2 --view 1 --mode interleaved
+view 1, 2 threads, mode interleaved
+[mandelbrot serial]:		[335.013] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[164.527] ms
+	thread  0:		[164.480] ms
+	thread  1:		[164.400] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.04x speedup from 2 threads)
+
+$ lab_05 --threads 3 --view 1 --mode interleaved
+view 1, 3 threads, mode interleaved
+[mandelbrot serial]:		[331.871] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[106.359] ms
+	thread  0:		[105.495] ms
+	thread  1:		[106.257] ms
+	thread  2:		[105.322] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.12x speedup from 3 threads)
+
+$ lab_05 --threads 4 --view 1 --mode interleaved
+view 1, 4 threads, mode interleaved
+[mandelbrot serial]:		[321.207] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[80.840] ms
+	thread  0:		[78.826] ms
+	thread  1:		[80.069] ms
+	thread  2:		[80.702] ms
+	thread  3:		[79.404] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.97x speedup from 4 threads)
+
+$ lab_05 --threads 5 --view 1 --mode interleaved
+view 1, 5 threads, mode interleaved
+[mandelbrot serial]:		[333.465] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[64.472] ms
+	thread  0:		[64.410] ms
+	thread  1:		[62.998] ms
+	thread  2:		[63.365] ms
+	thread  3:		[62.530] ms
+	thread  4:		[62.292] ms
+Wrote image file mandelbrot-thread.ppm
+				(5.17x speedup from 5 threads)
+
+$ lab_05 --threads 6 --view 1 --mode interleaved
+view 1, 6 threads, mode interleaved
+[mandelbrot serial]:		[326.579] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[53.223] ms
+	thread  0:		[52.976] ms
+	thread  1:		[53.121] ms
+	thread  2:		[52.679] ms
+	thread  3:		[52.476] ms
+	thread  4:		[52.750] ms
+	thread  5:		[52.749] ms
+Wrote image file mandelbrot-thread.ppm
+				(6.14x speedup from 6 threads)
+
+$ lab_05 --threads 7 --view 1 --mode interleaved
+view 1, 7 threads, mode interleaved
+[mandelbrot serial]:		[333.905] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[46.029] ms
+	thread  0:		[45.931] ms
+	thread  1:		[45.829] ms
+	thread  2:		[45.642] ms
+	thread  3:		[45.478] ms
+	thread  4:		[45.295] ms
+	thread  5:		[45.862] ms
+	thread  6:		[45.847] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.25x speedup from 7 threads)
+
+$ lab_05 --threads 8 --view 1 --mode interleaved
+view 1, 8 threads, mode interleaved
+[mandelbrot serial]:		[332.709] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[40.082] ms
+	thread  0:		[39.943] ms
+	thread  1:		[39.957] ms
+	thread  2:		[39.821] ms
+	thread  3:		[39.277] ms
+	thread  4:		[39.381] ms
+	thread  5:		[39.746] ms
+	thread  6:		[39.576] ms
+	thread  7:		[39.262] ms
+Wrote image file mandelbrot-thread.ppm
+				(8.30x speedup from 8 threads)
+
+$ lab_05 --threads 12 --view 1 --mode interleaved
+view 1, 12 threads, mode interleaved
+[mandelbrot serial]:		[330.897] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[39.803] ms
+	thread  0:		[29.796] ms
+	thread  1:		[35.460] ms
+	thread  2:		[29.473] ms
+	thread  3:		[26.869] ms
+	thread  4:		[35.875] ms
+	thread  5:		[28.914] ms
+	thread  6:		[31.297] ms
+	thread  7:		[28.146] ms
+	thread  8:		[28.331] ms
+	thread  9:		[27.028] ms
+	thread 10:		[27.839] ms
+	thread 11:		[27.154] ms
+Wrote image file mandelbrot-thread.ppm
+				(8.31x speedup from 12 threads)
+
+$ lab_05 --threads 16 --view 1 --mode interleaved
+view 1, 16 threads, mode interleaved
+[mandelbrot serial]:		[328.745] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[40.538] ms
+	thread  0:		[22.232] ms
+	thread  1:		[22.697] ms
+	thread  2:		[19.994] ms
+	thread  3:		[20.148] ms
+	thread  4:		[20.383] ms
+	thread  5:		[20.149] ms
+	thread  6:		[21.690] ms
+	thread  7:		[20.111] ms
+	thread  8:		[20.684] ms
+	thread  9:		[21.475] ms
+	thread 10:		[23.210] ms
+	thread 11:		[20.101] ms
+	thread 12:		[19.648] ms
+	thread 13:		[20.323] ms
+	thread 14:		[19.912] ms
+	thread 15:		[19.993] ms
+Wrote image file mandelbrot-thread.ppm
+				(8.11x speedup from 16 threads)
+
+$ lab_05 --threads 24 --view 1 --mode interleaved
+view 1, 24 threads, mode interleaved
+[mandelbrot serial]:		[323.605] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[40.603] ms
+	thread  0:		[25.419] ms
+	thread  1:		[26.305] ms
+	thread  2:		[13.311] ms
+	thread  3:		[14.803] ms
+	thread  4:		[14.134] ms
+	thread  5:		[14.423] ms
+	thread  6:		[28.701] ms
+	thread  7:		[14.435] ms
+	thread  8:		[13.411] ms
+	thread  9:		[13.261] ms
+	thread 10:		[13.785] ms
+	thread 11:		[14.950] ms
+	thread 12:		[14.044] ms
+	thread 13:		[13.679] ms
+	thread 14:		[25.419] ms
+	thread 15:		[13.336] ms
+	thread 16:		[13.871] ms
+	thread 17:		[13.105] ms
+	thread 18:		[13.759] ms
+	thread 19:		[14.681] ms
+	thread 20:		[13.337] ms
+	thread 21:		[12.914] ms
+	thread 22:		[14.364] ms
+	thread 23:		[13.556] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.97x speedup from 24 threads)
+
+$ lab_05 --threads 1 --view 2 --mode block
+view 2, 1 threads, mode block
+[mandelbrot serial]:		[189.236] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[186.450] ms
+	thread  0:		[186.448] ms
+Wrote image file mandelbrot-thread.ppm
+				(1.01x speedup from 1 threads)
+
+$ lab_05 --threads 2 --view 2 --mode block
+view 2, 2 threads, mode block
+[mandelbrot serial]:		[186.063] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[107.214] ms
+	thread  0:		[107.171] ms
+	thread  1:		[75.313] ms
+Wrote image file mandelbrot-thread.ppm
+				(1.74x speedup from 2 threads)
+
+$ lab_05 --threads 3 --view 2 --mode block
+view 2, 3 threads, mode block
+[mandelbrot serial]:		[189.585] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[82.943] ms
+	thread  0:		[82.901] ms
+	thread  1:		[52.353] ms
+	thread  2:		[48.464] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.29x speedup from 3 threads)
+
+$ lab_05 --threads 4 --view 2 --mode block
+view 2, 4 threads, mode block
+[mandelbrot serial]:		[186.878] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[71.493] ms
+	thread  0:		[71.435] ms
+	thread  1:		[40.198] ms
+	thread  2:		[39.820] ms
+	thread  3:		[36.202] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.61x speedup from 4 threads)
+
+$ lab_05 --threads 5 --view 2 --mode block
+view 2, 5 threads, mode block
+[mandelbrot serial]:		[190.490] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[63.485] ms
+	thread  0:		[63.422] ms
+	thread  1:		[31.706] ms
+	thread  2:		[34.254] ms
+	thread  3:		[29.055] ms
+	thread  4:		[29.772] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.00x speedup from 5 threads)
+
+$ lab_05 --threads 6 --view 2 --mode block
+view 2, 6 threads, mode block
+[mandelbrot serial]:		[191.784] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[55.778] ms
+	thread  0:		[55.684] ms
+	thread  1:		[31.168] ms
+	thread  2:		[25.177] ms
+	thread  3:		[27.880] ms
+	thread  4:		[26.259] ms
+	thread  5:		[23.672] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.44x speedup from 6 threads)
+
+$ lab_05 --threads 7 --view 2 --mode block
+view 2, 7 threads, mode block
+[mandelbrot serial]:		[193.783] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[49.469] ms
+	thread  0:		[49.377] ms
+	thread  1:		[29.949] ms
+	thread  2:		[20.102] ms
+	thread  3:		[25.526] ms
+	thread  4:		[22.118] ms
+	thread  5:		[23.111] ms
+	thread  6:		[19.946] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.92x speedup from 7 threads)
+
+$ lab_05 --threads 8 --view 2 --mode block
+view 2, 8 threads, mode block
+[mandelbrot serial]:		[191.338] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[43.955] ms
+	thread  0:		[43.843] ms
+	thread  1:		[29.307] ms
+	thread  2:		[18.802] ms
+	thread  3:		[21.030] ms
+	thread  4:		[21.275] ms
+	thread  5:		[19.286] ms
+	thread  6:		[21.430] ms
+	thread  7:		[16.933] ms
+Wrote image file mandelbrot-thread.ppm
+				(4.35x speedup from 8 threads)
+
+$ lab_05 --threads 12 --view 2 --mode block
+view 2, 12 threads, mode block
+[mandelbrot serial]:		[194.539] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[34.103] ms
+	thread  0:		[33.945] ms
+	thread  1:		[23.458] ms
+	thread  2:		[17.232] ms
+	thread  3:		[13.971] ms
+	thread  4:		[12.487] ms
+	thread  5:		[16.474] ms
+	thread  6:		[15.821] ms
+	thread  7:		[12.826] ms
+	thread  8:		[15.043] ms
+	thread  9:		[14.249] ms
+	thread 10:		[16.715] ms
+	thread 11:		[9.212] ms
+Wrote image file mandelbrot-thread.ppm
+				(5.70x speedup from 12 threads)
+
+$ lab_05 --threads 16 --view 2 --mode block
+view 2, 16 threads, mode block
+[mandelbrot serial]:		[191.831] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[25.011] ms
+	thread  0:		[24.807] ms
+	thread  1:		[21.354] ms
+	thread  2:		[17.421] ms
+	thread  3:		[12.520] ms
+	thread  4:		[11.027] ms
+	thread  5:		[9.073] ms
+	thread  6:		[10.137] ms
+	thread  7:		[11.995] ms
+	thread  8:		[12.249] ms
+	thread  9:		[11.550] ms
+	thread 10:		[11.193] ms
+	thread 11:		[9.041] ms
+	thread 12:		[9.630] ms
+	thread 13:		[11.279] ms
+	thread 14:		[12.381] ms
+	thread 15:		[6.415] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.67x speedup from 16 threads)
+
+$ lab_05 --threads 24 --view 2 --mode block
+view 2, 24 threads, mode block
+[mandelbrot serial]:		[189.023] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[22.302] ms
+	thread  0:		[18.706] ms
+	thread  1:		[16.658] ms
+	thread  2:		[12.319] ms
+	thread  3:		[10.909] ms
+	thread  4:		[10.037] ms
+	thread  5:		[8.024] ms
+	thread  6:		[7.258] ms
+	thread  7:		[7.174] ms
+	thread  8:		[6.200] ms
+	thread  9:		[5.723] ms
+	thread 10:		[6.665] ms
+	thread 11:		[9.107] ms
+	thread 12:		[8.337] ms
+	thread 13:		[7.080] ms
+	thread 14:		[6.760] ms
+	thread 15:		[6.869] ms
+	thread 16:		[6.109] ms
+	thread 17:		[6.389] ms
+	thread 18:		[6.446] ms
+	thread 19:		[7.616] ms
+	thread 20:		[7.584] ms
+	thread 21:		[6.929] ms
+	thread 22:		[4.872] ms
+	thread 23:		[4.377] ms
+Wrote image file mandelbrot-thread.ppm
+				(8.48x speedup from 24 threads)
+
+$ lab_05 --threads 1 --view 2 --mode interleaved
+view 2, 1 threads, mode interleaved
+[mandelbrot serial]:		[190.232] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[186.812] ms
+	thread  0:		[186.811] ms
+Wrote image file mandelbrot-thread.ppm
+				(1.02x speedup from 1 threads)
+
+$ lab_05 --threads 2 --view 2 --mode interleaved
+view 2, 2 threads, mode interleaved
+[mandelbrot serial]:		[189.183] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[92.257] ms
+	thread  0:		[92.223] ms
+	thread  1:		[91.850] ms
+Wrote image file mandelbrot-thread.ppm
+				(2.05x speedup from 2 threads)
+
+$ lab_05 --threads 3 --view 2 --mode interleaved
+view 2, 3 threads, mode interleaved
+[mandelbrot serial]:		[188.661] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[61.987] ms
+	thread  0:		[61.902] ms
+	thread  1:		[61.191] ms
+	thread  2:		[61.537] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.04x speedup from 3 threads)
+
+$ lab_05 --threads 4 --view 2 --mode interleaved
+view 2, 4 threads, mode interleaved
+[mandelbrot serial]:		[183.359] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[46.433] ms
+	thread  0:		[46.374] ms
+	thread  1:		[46.174] ms
+	thread  2:		[45.761] ms
+	thread  3:		[45.607] ms
+Wrote image file mandelbrot-thread.ppm
+				(3.95x speedup from 4 threads)
+
+$ lab_05 --threads 5 --view 2 --mode interleaved
+view 2, 5 threads, mode interleaved
+[mandelbrot serial]:		[185.592] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[37.340] ms
+	thread  0:		[37.066] ms
+	thread  1:		[37.067] ms
+	thread  2:		[36.318] ms
+	thread  3:		[37.208] ms
+	thread  4:		[37.170] ms
+Wrote image file mandelbrot-thread.ppm
+				(4.97x speedup from 5 threads)
+
+$ lab_05 --threads 6 --view 2 --mode interleaved
+view 2, 6 threads, mode interleaved
+[mandelbrot serial]:		[186.290] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[31.581] ms
+	thread  0:		[31.234] ms
+	thread  1:		[31.479] ms
+	thread  2:		[30.367] ms
+	thread  3:		[30.626] ms
+	thread  4:		[31.047] ms
+	thread  5:		[30.836] ms
+Wrote image file mandelbrot-thread.ppm
+				(5.90x speedup from 6 threads)
+
+$ lab_05 --threads 7 --view 2 --mode interleaved
+view 2, 7 threads, mode interleaved
+[mandelbrot serial]:		[185.188] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[27.460] ms
+	thread  0:		[27.372] ms
+	thread  1:		[27.278] ms
+	thread  2:		[26.491] ms
+	thread  3:		[26.202] ms
+	thread  4:		[26.338] ms
+	thread  5:		[26.823] ms
+	thread  6:		[26.001] ms
+Wrote image file mandelbrot-thread.ppm
+				(6.74x speedup from 7 threads)
+
+$ lab_05 --threads 8 --view 2 --mode interleaved
+view 2, 8 threads, mode interleaved
+[mandelbrot serial]:		[180.817] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[24.126] ms
+	thread  0:		[23.755] ms
+	thread  1:		[24.035] ms
+	thread  2:		[23.320] ms
+	thread  3:		[23.648] ms
+	thread  4:		[23.292] ms
+	thread  5:		[23.586] ms
+	thread  6:		[23.505] ms
+	thread  7:		[23.685] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.49x speedup from 8 threads)
+
+$ lab_05 --threads 12 --view 2 --mode interleaved
+view 2, 12 threads, mode interleaved
+[mandelbrot serial]:		[186.490] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[31.309] ms
+	thread  0:		[18.622] ms
+	thread  1:		[19.405] ms
+	thread  2:		[16.929] ms
+	thread  3:		[16.413] ms
+	thread  4:		[15.615] ms
+	thread  5:		[15.896] ms
+	thread  6:		[17.233] ms
+	thread  7:		[15.918] ms
+	thread  8:		[15.959] ms
+	thread  9:		[16.458] ms
+	thread 10:		[15.848] ms
+	thread 11:		[15.193] ms
+Wrote image file mandelbrot-thread.ppm
+				(5.96x speedup from 12 threads)
+
+$ lab_05 --threads 16 --view 2 --mode interleaved
+view 2, 16 threads, mode interleaved
+[mandelbrot serial]:		[184.748] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[24.034] ms
+	thread  0:		[22.933] ms
+	thread  1:		[14.340] ms
+	thread  2:		[11.662] ms
+	thread  3:		[11.811] ms
+	thread  4:		[12.380] ms
+	thread  5:		[12.359] ms
+	thread  6:		[12.499] ms
+	thread  7:		[12.250] ms
+	thread  8:		[11.701] ms
+	thread  9:		[13.490] ms
+	thread 10:		[11.809] ms
+	thread 11:		[12.001] ms
+	thread 12:		[11.654] ms
+	thread 13:		[11.458] ms
+	thread 14:		[11.423] ms
+	thread 15:		[11.141] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.69x speedup from 16 threads)
+
+$ lab_05 --threads 24 --view 2 --mode interleaved
+view 2, 24 threads, mode interleaved
+[mandelbrot serial]:		[184.011] ms
+Wrote image file mandelbrot-serial.ppm
+[mandelbrot thread]:		[23.939] ms
+	thread  0:		[11.489] ms
+	thread  1:		[9.527] ms
+	thread  2:		[8.636] ms
+	thread  3:		[8.367] ms
+	thread  4:		[8.215] ms
+	thread  5:		[7.541] ms
+	thread  6:		[8.170] ms
+	thread  7:		[8.305] ms
+	thread  8:		[8.084] ms
+	thread  9:		[7.531] ms
+	thread 10:		[7.985] ms
+	thread 11:		[8.568] ms
+	thread 12:		[8.325] ms
+	thread 13:		[7.810] ms
+	thread 14:		[7.867] ms
+	thread 15:		[8.386] ms
+	thread 16:		[8.406] ms
+	thread 17:		[8.103] ms
+	thread 18:		[9.156] ms
+	thread 19:		[7.528] ms
+	thread 20:		[7.469] ms
+	thread 21:		[8.157] ms
+	thread 22:		[7.606] ms
+	thread 23:		[8.191] ms
+Wrote image file mandelbrot-thread.ppm
+				(7.69x speedup from 24 threads)
+
