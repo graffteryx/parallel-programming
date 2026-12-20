@@ -11,11 +11,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+# Флаги предупреждений только для C++ (компилятор CUDA nvcc их не понимает)
 if(MSVC)
-    add_compile_options(/W4 /utf-8)                    # исходники в UTF-8 (русские строки)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)   # fopen без предупреждений
 else()
-    add_compile_options(-Wall -Wextra)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra>)
 endif()
 
 # Все исполняемые файлы — в build/bin (в Visual Studio — build/bin/Release)
