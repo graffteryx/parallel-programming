@@ -10,7 +10,7 @@
 1. [Последовательное умножение матриц](reports/lab_01/README.md)
 2. [Умножение матриц с OpenMP](reports/lab_02/README.md)
 3. [Умножение матриц с MPI на суперкомпьютере "Сергей Королёв"](reports/lab_03/README.md)
-4. CUDA
+4. [Умножение матриц на видеокарте (CUDA, Google Colab)](reports/lab_04/README.md)
 5. Stanford CS149, assignment 1
 
 ## Структура проекта
@@ -20,6 +20,7 @@ src/matrix.hpp      общий код: матрица, чтение и запи�
 src/lab_XX/         программа для конкретной лабораторной
 scripts/            генерация матриц, замеры, проверка, графики
 scripts/slurm/      сборка и запуск на суперкомпьютере (ЛР3)
+scripts/colab/      ноутбук для запуска в Google Colab (ЛР4)
 results/lab_XX/     результаты замеров
 reports/lab_XX/     отчёт и графики
 data/               матрицы (не хранятся в репозитории, создаются скриптом)

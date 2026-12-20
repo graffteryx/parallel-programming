@@ -544,11 +544,21 @@ def build_cuda_summary_block(summary):
     bt = best_config(kern, configs, nmax, "tiled")
     out.append(f"- Лучшая конфигурация при N = {nmax}: **{config_title(best)}**, "
                f"{kern[(best, nmax)] * 1000:.2f} мс ({num(gfl(best))} GFLOPS).")
-    if bn and bt:
-        r = kern[(bn, nmax)] / kern[(bt, nmax)]
-        out.append(f"- Лучшее ядро с разделяемой памятью ({config_title(bt)}) "
-                   f"{'быстрее' if r >= 1 else 'медленнее'} лучшего простого ({config_title(bn)}) "
-                   f"{times_word(r if r >= 1 else 1 / r)}.")
+    # Разделяемая память против простого ядра: сравниваем лучшие варианты на каждом размере
+    ratios = []
+    for n in sizes:
+        cn, ct = best_config(kern, configs, n, "naive"), best_config(kern, configs, n, "tiled")
+        if cn and ct:
+            ratios.append((kern[(cn, n)] / kern[(ct, n)], n))
+    if ratios:
+        r_best, n_best = max(ratios)
+        r_last = dict((n, r) for r, n in ratios).get(nmax)
+        line = (f"- Лучшее ядро с разделяемой памятью быстрее лучшего простого ядра "
+                f"до {times_word(r_best)[2:]} (при N = {n_best})")
+        if r_last is not None and n_best != nmax:
+            line += (f", при N = {nmax} разница почти пропадает" if r_last < 1.1
+                     else f", при N = {nmax} {times_word(r_last)}")
+        out.append(line + ".")
     naive = [c for c in configs if c.startswith("naive") and (c, nmax) in kern]
     if len(naive) > 1:
         worst = max(naive, key=lambda c: kern[(c, nmax)])
