@@ -1,0 +1,44 @@
+# Короткие команды для Linux / WSL / суперкомпьютера.
+# На Windows без make те же действия выполняются python-скриптами напрямую (см. README.md).
+#
+#   make build          собрать все программы
+#   make data           сгенерировать исходные матрицы
+#   make lab_01         полный цикл ЛР1: замеры, проверка, отчёт
+#   make run LAB=lab_01 ARGS="--order ijk"   один прогон серии с параметрами
+#
+# Параметры можно переопределить в файле .env (образец — .env.example).
+
+-include .env
+
+LAB    ?= lab_01
+SIZES  ?= 200 400 800 1200 1600 2000
+REPEAT ?= 5
+ARGS   ?=
+PY     ?= python3
+
+.PHONY: build data run verify report clean lab_01
+
+build:
+	cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+	cmake --build build -j
+
+data:
+	$(PY) scripts/generate.py --sizes $(SIZES)
+
+run:
+	$(PY) scripts/run.py $(LAB) --sizes $(SIZES) --repeat $(REPEAT) -- $(ARGS)
+
+verify:
+	$(PY) scripts/verify.py $(LAB)
+
+report:
+	$(PY) scripts/report.py $(LAB)
+
+clean:
+	rm -rf build
+
+lab_01: build data
+	$(PY) scripts/run.py lab_01 --sizes $(SIZES) --repeat $(REPEAT) -- --order ikj
+	$(PY) scripts/run.py lab_01 --sizes $(SIZES) --repeat $(REPEAT) -- --order ijk
+	$(PY) scripts/verify.py lab_01
+	$(PY) scripts/report.py lab_01
